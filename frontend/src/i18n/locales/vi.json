@@ -260,6 +260,8 @@
   },
   "theme": {
     "title": "Giao diện",
+    "system": "Theo cài đặt thiết bị",
+    "systemDesc": "Theo chế độ sáng hoặc tối của thiết bị",
     "light": "Chế độ sáng",
     "lightDesc": "Giao diện sáng",
     "dark": "Chế độ tối",
@@ -268,7 +270,7 @@
     "lightPreview": "Màn hình sáng",
     "darkPreview": "Màn hình tối",
     "infoTitle": "Cài đặt giao diện",
-    "infoBody": "Giao diện đã chọn được áp dụng ngay. Hiện hỗ trợ 2 chế độ sáng và tối."
+    "infoBody": "Giao diện đã chọn được áp dụng ngay. Khi chọn 'Theo cài đặt thiết bị', ứng dụng sẽ đổi theo điện thoại hoặc máy tính của bạn."
   },
   "about": {
     "title": "Giới thiệu ứng dụng",
@@ -357,11 +359,12 @@
     "services": "Dịch vụ cung cấp:",
     "call": "Gọi điện",
     "directions": "Chỉ đường",
-    "locationFallback": "Không lấy được vị trí nên hiển thị theo khu vực Seoul.",
-    "httpWarning": "Không thể dùng vị trí trên kết nối HTTP. Vui lòng dùng kết nối HTTPS.",
+    "locationFallback": "Không xác định được vị trí nên danh sách được sắp xếp theo tên. Cho phép truy cập vị trí để xem nơi gần nhất trước.",
+    "httpWarning": "Không thể dùng vị trí trên kết nối này nên danh sách được sắp xếp theo tên.",
     "loadFailed": "Không tải được thông tin cơ quan hỗ trợ",
     "emergency": "Số liên lạc khẩn cấp",
-    "callNumber": "Gọi: {{phone}}"
+    "callNumber": "Gọi: {{phone}}",
+    "distanceNeedsLocation": "Cho phép truy cập vị trí để sắp xếp theo khoảng cách"
   },
   "map": {
     "loading": "Đang tải bản đồ...",

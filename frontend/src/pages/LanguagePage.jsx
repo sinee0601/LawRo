@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import useTranslation from '../hooks/useTranslation';
 import { settingsAPI } from '../services/api';
@@ -10,7 +9,6 @@ import { toast } from '../store/notifyStore';
 import { LANGUAGES } from '../i18n/languages';
 
 export default function LanguagePage() {
-  const navigate = useNavigate();
   const { setLanguage, isAuthenticated } = useAuthStore();
   const { t, language: currentLanguage } = useTranslation();
   const [isSaving, setIsSaving] = useState(false);
@@ -18,17 +16,13 @@ export default function LanguagePage() {
   const handleSaveLanguage = async (language) => {
     setIsSaving(true);
     try {
-      // 화면 언어는 바로 바꿉니다 (이 기기에 저장).
+      // 화면 언어는 바로 바꾸고, 선택한 자리에 머물며 체크 표시만 바꿉니다 (이 기기에 저장).
       setLanguage(language);
 
       // 로그인했으면 계정 프로필에도 저장합니다. 챗봇·계약서 분석 답변 언어에도 쓰여요.
       if (isAuthenticated) {
         await settingsAPI.updateLanguage(language);
       }
-
-      setTimeout(() => {
-        navigate('/settings');
-      }, 500);
     } catch (error) {
       console.error('언어 설정 저장 실패:', error);
       toast.error(t('common.error'));
@@ -43,6 +37,7 @@ export default function LanguagePage() {
           {LANGUAGES.map((lang, index) => (
             <button
               key={lang.code}
+              type="button"
               onClick={() => handleSaveLanguage(lang.code)}
               disabled={isSaving}
               aria-pressed={currentLanguage === lang.i18n}

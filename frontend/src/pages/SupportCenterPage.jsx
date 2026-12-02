@@ -6,6 +6,7 @@ import {
   Navigation2,
   Filter,
   Building2,
+  MapPinOff,
 } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import { Alert, Button, Card, LoadingState } from '../components/ui';
@@ -38,7 +39,10 @@ export default function SupportCenterPage() {
 
   // 필터 상태
   const [filterType, setFilterType] = useState('all');
-  const [sortBy, setSortBy] = useState('distance'); // distance, name
+  // 위치를 받기 전에는 이름순. 위치를 받으면 거리순으로 바꿉니다.
+  const [sortBy, setSortBy] = useState('name'); // distance, name
+  // 위치를 못 쓸 때 보여 줄 안내 (오류가 아니라 정보)
+  const [locationNotice, setLocationNotice] = useState(null);
 
   // 현재 위치 가져오기
   useEffect(() => {
@@ -52,20 +56,20 @@ export default function SupportCenterPage() {
             longitude: position.coords.longitude,
           };
           setUserLocation(location);
+          setSortBy('distance');
           fetchCenters(location);
         },
         (err) => {
-          console.error('위치 조회 오류:', err);
-          // 기본 위치 사용 안내
-          setError(i18next.t('support.locationFallback'));
+          console.warn('위치 조회 실패:', err);
+          setLocationNotice(i18next.t('support.locationFallback'));
           fetchCenters(null);
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
       );
     } else {
-      if (!isSecureContext && window.location.protocol === 'http:') {
-        setError(i18next.t('support.httpWarning'));
-      }
+      setLocationNotice(
+        i18next.t(!isSecureContext ? 'support.httpWarning' : 'support.locationFallback')
+      );
       fetchCenters(null);
     }
   }, []);
@@ -152,6 +156,11 @@ export default function SupportCenterPage() {
           <Alert tone="danger">{error}</Alert>
         )}
 
+        {/* 위치 안내: 위치 없이도 이름순으로 쓸 수 있으니 옅은 정보 상자로 */}
+        {!error && locationNotice && (
+          <Alert tone="info" icon={MapPinOff}>{locationNotice}</Alert>
+        )}
+
         {/* 필터 & 정렬 */}
         <Card padding="sm" className="space-y-3 lg:space-y-0 lg:flex lg:items-end lg:gap-8">
           {/* 유형 필터 */}
@@ -192,8 +201,11 @@ export default function SupportCenterPage() {
             <label className="text-sm font-semibold text-ink-muted mb-2 block">{t('support.sort')}</label>
             <div className="flex gap-2 lg:w-64">
               <button
+                type="button"
                 onClick={() => setSortBy('distance')}
-                className={`flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+                aria-pressed={sortBy === 'distance'}
+                title={!userLocation ? t('support.distanceNeedsLocation') : undefined}
+                className={`flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-canvas ${
                   sortBy === 'distance'
                     ? 'bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border border-primary-300 dark:border-primary-500/40'
                     : 'bg-canvas text-ink-muted hover:bg-surface-muted'
@@ -203,7 +215,9 @@ export default function SupportCenterPage() {
                 {t('support.byDistance')}
               </button>
               <button
+                type="button"
                 onClick={() => setSortBy('name')}
+                aria-pressed={sortBy === 'name'}
                 className={`flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   sortBy === 'name'
                     ? 'bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border border-primary-300 dark:border-primary-500/40'

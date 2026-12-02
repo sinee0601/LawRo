@@ -127,7 +127,7 @@ export default function SettingsPage() {
         {user && (
           <div className="mt-6 text-center text-sm text-ink-muted">
             <p>{user.email}</p>
-            <p className="mt-1">LawRo v1.0.0</p>
+            <p className="mt-1">LawRo v{__APP_VERSION__}</p>
           </div>
         )}
       </AppLayout>
