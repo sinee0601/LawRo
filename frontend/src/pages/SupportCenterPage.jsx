@@ -9,7 +9,7 @@ import {
   MapPinOff,
 } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
-import { Alert, Button, Card, LoadingState } from '../components/ui';
+import { Alert, Button, Card, Skeleton } from '../components/ui';
 import SupportCenterMap from '../components/SupportCenterMap';
 import EmergencyContacts from '../components/EmergencyContacts';
 import { supportCenterAPI } from '../services/api';
@@ -139,7 +139,7 @@ export default function SupportCenterPage() {
   if (loading) {
     return (
       <AppLayout title={t('support.title')} width="wide">
-        <LoadingState label={t('support.loading')} />
+        <SupportSkeleton label={t('support.loading')} />
       </AppLayout>
     );
   }
@@ -344,5 +344,45 @@ export default function SupportCenterPage() {
           </div>
         )}
     </AppLayout>
+  );
+}
+
+/** 지원 기관을 불러오는 동안 필터·지도·목록 자리를 미리 보여 줍니다 */
+function SupportSkeleton({ label }) {
+  return (
+    <div role="status" className="space-y-6">
+      <span className="sr-only">{label}</span>
+      <Card padding="sm" className="space-y-3">
+        <Skeleton className="h-4 w-24" />
+        <div className="flex flex-wrap gap-2">
+          {['w-16', 'w-20', 'w-28', 'w-32', 'w-24'].map((w) => (
+            <Skeleton key={w} className={`h-10 rounded-full ${w}`} />
+          ))}
+        </div>
+        <Skeleton className="h-4 w-16" />
+        <div className="flex gap-2 lg:w-64">
+          <Skeleton className="h-10 flex-1 rounded-xl" />
+          <Skeleton className="h-10 flex-1 rounded-xl" />
+        </div>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <Skeleton className="h-64 lg:h-96 rounded-card" />
+        <div className="space-y-4">
+          <Skeleton className="h-5 w-40" />
+          {[0, 1, 2].map((i) => (
+            <Card key={i} padding="none" className="p-5 space-y-3">
+              <Skeleton className="h-6 w-24 rounded-full" />
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-1/2" />
+              <div className="flex gap-2 pt-1">
+                <Skeleton className="h-10 flex-1 rounded-control" />
+                <Skeleton className="h-10 flex-1 rounded-control" />
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

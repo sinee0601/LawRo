@@ -125,7 +125,9 @@
       "exportPdf": "PDFで書き出す",
       "exportPdfSoon": "PDF書き出し機能は準備中です。",
       "askMore": "さらに相談する",
-      "analyzeAnother": "別の契約書を分析"
+      "analyzeAnother": "別の契約書を分析",
+      "uploadStep": "1/2 · ファイルをアップロード中",
+      "analyzeStep": "2/2 · 契約書を分析中"
     },
     "history": {
       "title": "分析履歴",
@@ -203,6 +205,13 @@
       "rateLimit": "リクエストが多すぎます。しばらくしてからお試しください。",
       "historyFailed": "会話履歴を読み込めませんでした。",
       "deleteFailed": "チャット履歴を削除できませんでした。"
+    },
+    "examplesTitle": "こんなことを質問できます",
+    "examples": {
+      "wage": "給料が期日どおりに支払われません。どうすればいいですか？",
+      "overtime": "残業や休日に働いた場合、手当はいくらもらえますか？",
+      "changeJob": "今の会社を辞めて別の職場に移れますか？",
+      "injury": "仕事中にけがをしました。労災の申請はどうすればいいですか？"
     }
   },
   "settings": {

@@ -4,7 +4,7 @@ import useAuthStore from '../store/authStore';
 import { contractAPI } from '../services/api';
 import { Trash2, FileText, Calendar, AlertCircle, Plus, ShieldCheck, MessageCircle, ArrowRight } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
-import { Alert, Button, Card, EmptyState, LoadingState, Sheet } from '../components/ui';
+import { Alert, Button, Card, EmptyState, Sheet, Skeleton } from '../components/ui';
 import { toast, confirm } from '../store/notifyStore';
 import ContractAnalysisResult from '../components/ContractAnalysisResult';
 import useTranslation from '../hooks/useTranslation';
@@ -99,7 +99,7 @@ export default function AnalysisHistoryPage() {
       }
     >
         {isLoading ? (
-          <LoadingState />
+          <HistorySkeleton label={t('common.loading')} />
         ) : error ? (
           <Alert tone="danger">{error}</Alert>
         ) : analyses.length === 0 ? (
@@ -318,5 +318,30 @@ function GuestContractIntro({ onStart, onAsk }) {
         </p>
       </Card>
     </AppLayout>
+  );
+}
+
+/** 분석 내역을 불러오는 동안 실제 카드와 같은 자리에 보여 주는 회색 카드 */
+function HistorySkeleton({ label }) {
+  return (
+    <div role="status" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2].map((i) => (
+        <Card key={i} className="flex flex-col">
+          <div className="flex items-center gap-3 mb-4">
+            <Skeleton className="w-6 h-6 rounded-md" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+          <div className="bg-canvas rounded-xl p-4 mb-4 space-y-3">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+          <Skeleton className="h-4 w-3/4 mb-2" />
+          <Skeleton className="h-4 w-1/2 mb-4" />
+          <Skeleton className="h-10 w-full rounded-control mt-auto" />
+        </Card>
+      ))}
+    </div>
   );
 }
