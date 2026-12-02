@@ -260,6 +260,8 @@
   },
   "theme": {
     "title": "앱 색상 변경",
+    "system": "기기 설정 따르기",
+    "systemDesc": "기기의 라이트·다크 설정에 맞춰요",
     "light": "라이트 모드",
     "lightDesc": "밝은 테마",
     "dark": "다크 모드",
@@ -268,7 +270,7 @@
     "lightPreview": "밝은 화면",
     "darkPreview": "어두운 화면",
     "infoTitle": "테마 설정",
-    "infoBody": "선택한 테마가 즉시 적용됩니다. 아직은 라이트 모드와 다크 모드 2가지를 지원합니다."
+    "infoBody": "선택한 테마가 바로 적용돼요. '기기 설정 따르기'를 고르면 휴대폰이나 PC의 설정이 바뀔 때 함께 바뀌어요."
   },
   "about": {
     "title": "앱 설명",
@@ -357,11 +359,12 @@
     "services": "제공 서비스:",
     "call": "전화하기",
     "directions": "길찾기",
-    "locationFallback": "위치 정보를 가져올 수 없어 서울 기준으로 표시합니다.",
-    "httpWarning": "HTTP 환경에서는 위치 정보를 사용할 수 없습니다. HTTPS 연결을 사용해주세요.",
+    "locationFallback": "위치를 확인할 수 없어 이름순으로 보여 드려요. 위치를 허용하면 가까운 순으로 볼 수 있어요.",
+    "httpWarning": "지금 연결에서는 위치를 쓸 수 없어 이름순으로 보여 드려요.",
     "loadFailed": "지원 기관 정보를 불러올 수 없습니다",
     "emergency": "긴급 연락처",
-    "callNumber": "전화 걸기: {{phone}}"
+    "callNumber": "전화 걸기: {{phone}}",
+    "distanceNeedsLocation": "위치를 허용하면 거리순으로 볼 수 있어요"
   },
   "map": {
     "loading": "지도 로드 중...",

@@ -262,6 +262,8 @@
   },
   "theme": {
     "title": "App theme",
+    "system": "Use device setting",
+    "systemDesc": "Matches your device's light or dark setting",
     "light": "Light mode",
     "lightDesc": "Bright theme",
     "dark": "Dark mode",
@@ -270,7 +272,7 @@
     "lightPreview": "Light screen",
     "darkPreview": "Dark screen",
     "infoTitle": "Theme",
-    "infoBody": "Your choice applies right away. Light and dark modes are available for now."
+    "infoBody": "Your choice applies right away. With 'Use device setting', the app switches whenever your phone or computer does."
   },
   "about": {
     "title": "About the app",
@@ -360,11 +362,12 @@
     "services": "Services:",
     "call": "Call",
     "directions": "Directions",
-    "locationFallback": "We couldn't get your location, so results are shown around Seoul.",
-    "httpWarning": "Location isn't available over HTTP. Please use an HTTPS connection.",
+    "locationFallback": "We couldn't find your location, so centers are sorted by name. Allow location to see the nearest ones first.",
+    "httpWarning": "Location isn't available on this connection, so centers are sorted by name.",
     "loadFailed": "Couldn't load support centers",
     "emergency": "Emergency contacts",
-    "callNumber": "Call {{phone}}"
+    "callNumber": "Call {{phone}}",
+    "distanceNeedsLocation": "Allow location to sort by distance"
   },
   "map": {
     "loading": "Loading map...",

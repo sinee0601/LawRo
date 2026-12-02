@@ -22,7 +22,7 @@ export default function AboutPage() {
           <p className="text-sm text-ink-muted mb-4">
             {t('about.tagline')}
           </p>
-          <p className="text-xs text-ink-muted">{t('common.version', { version: '1.0.0' })}</p>
+          <p className="text-xs text-ink-muted">{t('common.version', { version: __APP_VERSION__ })}</p>
         </Card>
 
         {/* 소개 섹션 */}
