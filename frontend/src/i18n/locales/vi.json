@@ -125,7 +125,9 @@
       "exportPdf": "Xuất PDF",
       "exportPdfSoon": "Tính năng xuất PDF đang được chuẩn bị.",
       "askMore": "Tư vấn thêm",
-      "analyzeAnother": "Phân tích hợp đồng khác"
+      "analyzeAnother": "Phân tích hợp đồng khác",
+      "uploadStep": "1/2 · Đang tải tệp lên",
+      "analyzeStep": "2/2 · Đang phân tích hợp đồng"
     },
     "history": {
       "title": "Lịch sử phân tích",
@@ -203,6 +205,13 @@
       "rateLimit": "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
       "historyFailed": "Không tải được lịch sử hội thoại.",
       "deleteFailed": "Không xóa được cuộc trò chuyện."
+    },
+    "examplesTitle": "Bạn có thể hỏi những câu như",
+    "examples": {
+      "wage": "Tôi không được trả lương đúng hạn. Tôi nên làm gì?",
+      "overtime": "Làm thêm giờ hoặc ngày nghỉ thì được trả thêm bao nhiêu?",
+      "changeJob": "Tôi có thể nghỉ việc ở công ty hiện tại và chuyển sang nơi khác không?",
+      "injury": "Tôi bị thương khi làm việc. Làm sao để xin bồi thường tai nạn lao động?"
     }
   },
   "settings": {

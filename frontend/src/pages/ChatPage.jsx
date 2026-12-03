@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import useChatStore from '../store/chatStore';
 import useAuthStore from '../store/authStore';
 import useRequireLogin from '../hooks/useRequireLogin';
-import { ArrowUp, Bot, User, Menu } from 'lucide-react';
+import { ArrowUp, Bot, User, Menu, MessageCircleQuestion } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import AppLayout from '../components/layout/AppLayout';
 import ChatHistorySidebar from '../components/ChatHistorySidebar';
@@ -12,6 +12,9 @@ import { toServerCode } from '../i18n/languages';
 
 // 세션이 없을 때 매 렌더마다 새 배열이 생기지 않도록 고정된 빈 배열을 씁니다.
 const EMPTY_MESSAGES = [];
+
+// 빈 대화 화면에서 눌러서 바로 보낼 수 있는 예시 질문 (번역 키: chat.examples.*)
+const EXAMPLE_KEYS = ['wage', 'overtime', 'changeJob', 'injury'];
 
 // 비로그인 상태에서 보내려던 메시지를 로그인하고 돌아올 때까지 잠시 보관합니다.
 const DRAFT_KEY = 'lawro:chat-draft';
@@ -62,18 +65,17 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async (e) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  const sendText = async (text) => {
+    const message = text.trim();
+    if (!message || isLoading) return;
 
     // 비로그인이면 쓰던 메시지를 보관하고 로그인으로 보냅니다. 로그인 후 이 화면으로 돌아와 입력창에 다시 채워져요.
     if (!isAuthenticated) {
-      writeDraft(input);
+      writeDraft(message);
       requireLogin('/chat');
       return;
     }
 
-    const message = input.trim();
     setInput('');
 
     try {
@@ -82,6 +84,11 @@ export default function ChatPage() {
     } catch (error) {
       console.error('Failed to send message:', error);
     }
+  };
+
+  const handleSend = (e) => {
+    e.preventDefault();
+    sendText(input);
   };
 
   const handleKeyPress = (e) => {
@@ -144,6 +151,25 @@ export default function ChatPage() {
                        ? t('chat.emptyMember')
                        : t('chat.emptyGuest')}
                    </p>
+
+                   {/* 예시 질문: 누르면 바로 보냅니다 */}
+                   <div className="w-full max-w-xl">
+                     <p className="text-xs font-semibold text-ink-subtle mb-3">{t('chat.examplesTitle')}</p>
+                     <div className="grid gap-2 sm:grid-cols-2">
+                       {EXAMPLE_KEYS.map((key) => (
+                         <button
+                           key={key}
+                           type="button"
+                           onClick={() => sendText(t(`chat.examples.${key}`))}
+                           disabled={isLoading}
+                           className="flex items-start gap-2 text-left text-sm text-ink bg-surface border border-line rounded-control px-4 py-3 transition-colors hover:border-primary-300 hover:bg-primary-50 dark:hover:border-primary-500/40 dark:hover:bg-primary-500/10 focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-50"
+                         >
+                           <MessageCircleQuestion className="w-4 h-4 mt-0.5 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+                           <span>{t(`chat.examples.${key}`)}</span>
+                         </button>
+                       ))}
+                     </div>
+                   </div>
                  </div>
               ) : (
                 <div className="space-y-6">

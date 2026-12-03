@@ -125,7 +125,9 @@
       "exportPdf": "Export PDF",
       "exportPdfSoon": "PDF export is coming soon.",
       "askMore": "Ask follow-up questions",
-      "analyzeAnother": "Check another contract"
+      "analyzeAnother": "Check another contract",
+      "uploadStep": "1/2 · Uploading file",
+      "analyzeStep": "2/2 · Analyzing contract"
     },
     "history": {
       "title": "My contract checks",
@@ -205,6 +207,13 @@
       "rateLimit": "Too many requests. Please try again in a moment.",
       "historyFailed": "Couldn't load the chat history.",
       "deleteFailed": "Couldn't delete the chat."
+    },
+    "examplesTitle": "You can ask things like",
+    "examples": {
+      "wage": "My employer hasn't paid my wages on time. What should I do?",
+      "overtime": "How much extra pay do I get for night or holiday work?",
+      "changeJob": "Can I leave my current job and move to another workplace?",
+      "injury": "I got hurt at work. How do I apply for workers' compensation?"
     }
   },
   "settings": {

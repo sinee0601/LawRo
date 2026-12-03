@@ -125,7 +125,9 @@
       "exportPdf": "PDF 내보내기",
       "exportPdfSoon": "PDF 내보내기 기능은 준비 중이에요.",
       "askMore": "추가 상담하기",
-      "analyzeAnother": "새로운 계약서 분석"
+      "analyzeAnother": "새로운 계약서 분석",
+      "uploadStep": "1/2 · 파일 올리는 중",
+      "analyzeStep": "2/2 · 계약서 분석 중"
     },
     "history": {
       "title": "분석 내역",
@@ -203,6 +205,13 @@
       "rateLimit": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
       "historyFailed": "대화 기록을 불러오지 못했습니다.",
       "deleteFailed": "채팅 기록을 삭제하지 못했습니다."
+    },
+    "examplesTitle": "이런 걸 물어볼 수 있어요",
+    "examples": {
+      "wage": "월급을 제때 못 받았어요. 어떻게 해야 하나요?",
+      "overtime": "야근이나 휴일에 일하면 수당을 얼마나 받나요?",
+      "changeJob": "지금 회사를 그만두고 다른 곳으로 옮길 수 있나요?",
+      "injury": "일하다 다쳤어요. 산재 신청은 어떻게 하나요?"
     }
   },
   "settings": {

@@ -6,3 +6,5 @@ export { default as Input, Textarea } from './Input';
 export { default as Sheet } from './Sheet';
 export { default as Spinner, LoadingState } from './Spinner';
 export { cn } from './cn';
+export { default as ProgressBar } from './ProgressBar';
+export { default as Skeleton } from './Skeleton';

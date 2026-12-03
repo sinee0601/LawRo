@@ -125,7 +125,9 @@
       "exportPdf": "导出 PDF",
       "exportPdfSoon": "PDF 导出功能正在准备中。",
       "askMore": "继续咨询",
-      "analyzeAnother": "分析新的合同"
+      "analyzeAnother": "分析新的合同",
+      "uploadStep": "1/2 · 正在上传文件",
+      "analyzeStep": "2/2 · 正在分析合同"
     },
     "history": {
       "title": "分析记录",
@@ -203,6 +205,13 @@
       "rateLimit": "请求过多，请稍后再试。",
       "historyFailed": "无法加载对话记录。",
       "deleteFailed": "无法删除聊天记录。"
+    },
+    "examplesTitle": "您可以这样提问",
+    "examples": {
+      "wage": "工资没有按时发放，我该怎么办？",
+      "overtime": "加班或节假日工作能拿多少加班费？",
+      "changeJob": "我可以离开现在的公司，换到其他工作单位吗？",
+      "injury": "我在工作中受伤了，工伤保险怎么申请？"
     }
   },
   "settings": {

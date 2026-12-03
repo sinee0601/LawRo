@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { contractAPI } from '../services/api';
 import { Camera, Upload, FileText, CheckCircle } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import { toast } from '../store/notifyStore';
-import { Alert, Button, Card, Spinner } from '../components/ui';
+import { Alert, Button, Card, ProgressBar } from '../components/ui';
 import ContractAnalysisResult from '../components/ContractAnalysisResult';
 import useTranslation from '../hooks/useTranslation';
 import { toServerCode } from '../i18n/languages';
@@ -15,6 +15,8 @@ export default function ContractPage() {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null); // For image preview
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const progressRef = useRef(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -27,6 +29,12 @@ export default function ContractPage() {
       }
     };
   }, [previewUrl]);
+
+  // 분석을 시작하면 진행 상자가 화면 아래에 가려지지 않도록 보이는 곳까지 스크롤합니다.
+  const isWorking = isUploading || isAnalyzing;
+  useEffect(() => {
+    if (isWorking) progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [isWorking]);
 
   // 사용자 정보 가져오기
   const userId = localStorage.getItem('userId') || 'default_user';
@@ -85,15 +93,14 @@ export default function ContractPage() {
     if (!file) return;
 
     setIsUploading(true);
+    setUploadProgress(0);
     setError(null);
 
     try {
       // 1. 파일 업로드 (진행률 추적)
       const uploadData = await contractAPI.uploadContract(
         file,
-        (percent) => {
-          console.log(`Upload progress: ${percent}%`);
-        },
+        (percent) => setUploadProgress(Number.isFinite(percent) ? percent : 0),
         userId,
         userLanguage
       );
@@ -216,18 +223,26 @@ export default function ContractPage() {
                 </Button>
               )}
 
-              {/* 로딩 상태 */}
+              {/* 진행 상태: 업로드는 실제 진행률, 분석은 끝을 알 수 없어 흐르는 막대 */}
               {(isUploading || isAnalyzing) && (
-                <div className="mt-6 p-4 bg-primary-soft border border-primary-200 dark:border-primary-500/30 rounded-control" aria-live="polite">
-                  <div className="flex items-center gap-3">
-                    <Spinner size="md" label={t('contract.new.working')} />
-                    <div>
-                      <p className="font-medium text-ink">{t('contract.new.working')}</p>
-                      <p className="text-sm text-ink-muted">
-                        {isUploading ? t('contract.new.uploading') : t('contract.new.analyzing')}
-                      </p>
-                    </div>
+                <div ref={progressRef} className="mt-6 p-4 bg-primary-soft border border-primary-200 dark:border-primary-500/30 rounded-control" aria-live="polite">
+                  <div className="flex items-baseline justify-between gap-3 mb-1">
+                    <p className="font-medium text-ink">
+                      {isUploading ? t('contract.new.uploadStep') : t('contract.new.analyzeStep')}
+                    </p>
+                    {isUploading && (
+                      <span className="text-sm font-semibold tabular-nums text-primary-700 dark:text-primary-300">
+                        {uploadProgress}%
+                      </span>
+                    )}
                   </div>
+                  <p className="text-sm text-ink-muted mb-3">
+                    {isUploading ? t('contract.new.uploading') : t('contract.new.analyzing')}
+                  </p>
+                  <ProgressBar
+                    value={isUploading ? uploadProgress : undefined}
+                    label={t('contract.new.working')}
+                  />
                 </div>
               )}
               </div>
