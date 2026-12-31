@@ -5,8 +5,9 @@ Support Center Router
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from ..dependencies import require_admin
 from ..models.support_center import CenterType, SupportCenter, SupportCenterQuery, SupportCenterResponse
 from ..services.support_center_service import SupportCenterService
 
@@ -126,7 +127,7 @@ async def get_nearby_centers(
 
 
 @router.post("/api/centers", response_model=dict, status_code=status.HTTP_201_CREATED)
-async def create_center(center: SupportCenter):
+async def create_center(center: SupportCenter, admin: dict = Depends(require_admin)):
     """
     새 지원 기관 추가 (관리자 전용)
 

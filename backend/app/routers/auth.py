@@ -18,8 +18,10 @@ from ..models.auth import (
     ChangePasswordRequest,
     LoginRequest,
     MessageResponse,
+    RefreshTokenRequest,
     SignupRequest,
     SocialAuthRequest,
+    TokenResponse,
     UpdateProfileRequest,
     UserResponse,
 )
@@ -187,6 +189,56 @@ async def login(request: LoginRequest, db=Depends(get_firestore_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Login failed"
         )
+
+
+# requests 로 블로킹 호출을 하므로 스레드풀에서 돌도록 def 로 둔다
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_token(request: RefreshTokenRequest):
+    """
+    Exchange a Firebase refresh token for a new ID token
+
+    ID 토큰은 1시간 뒤 만료된다. 401 은 "다시 로그인해야 함", 503 은 "일시 장애"를 뜻한다.
+    """
+    try:
+        response = requests.post(
+            FIREBASE_TOKEN_URL,
+            params={"key": settings.FIREBASE_API_KEY},
+            data={"grant_type": "refresh_token", "refresh_token": request.refresh_token},
+            timeout=10,
+        )
+    except requests.RequestException as e:
+        # 예외 메시지에는 API 키가 든 URL 이 섞일 수 있어 종류만 남긴다
+        logger.error(f"Token refresh request failed: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Token refresh is temporarily unavailable"
+        )
+
+    if response.status_code == 200:
+        data = response.json()
+        return TokenResponse(
+            id_token=data["id_token"],
+            refresh_token=data["refresh_token"],
+            expires_in=int(data["expires_in"]),
+        )
+
+    try:
+        error_code = response.json()["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        error_code = "UNKNOWN"
+    logger.warning(f"Token refresh rejected: {response.status_code} {error_code}")
+
+    # 이 코드들만 재로그인이 필요하다. API 키 오류나 한도 초과로 사용자를 로그아웃시키지 않는다
+    relogin_codes = ("TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN", "INVALID_GRANT")
+    if str(error_code).startswith(relogin_codes):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please log in again"
+        )
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Token refresh is temporarily unavailable"
+    )
 
 
 @router.get("/profile", response_model=UserResponse)
@@ -506,6 +558,14 @@ async def change_password(
                 error_data = verify_response.json()
                 error_code = error_data.get("error", {}).get("message", "UNKNOWN")
                 logger.warning(f"[CHANGE_PASSWORD] Password verification failed for user: {email} ({error_code})")
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="현재 비밀번호가 올바르지 않습니다."
+                )
+
+            # 다른 계정의 이메일·비밀번호로 확인을 통과하지 못하게 한다
+            if verify_response.json().get("localId") != current_user["uid"]:
+                logger.warning("[CHANGE_PASSWORD] Verified account does not match the token")
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="현재 비밀번호가 올바르지 않습니다."

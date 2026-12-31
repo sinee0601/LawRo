@@ -230,12 +230,18 @@ class WorkTimeService:
             return []
 
     def delete_work_record(self, record_id: str, user_id: str) -> bool:
-        """Delete a work record"""
+        """Delete a work record. 다른 사람의 기록이면 없는 것과 같이 False 를 돌려준다."""
         if not self.use_firestore:
             return False
 
         try:
-            self.db.collection(Collections.WORK_RECORDS).document(record_id).delete()
+            doc_ref = self.db.collection(Collections.WORK_RECORDS).document(record_id)
+            doc = doc_ref.get()
+            if not doc.exists or doc.to_dict().get("user_id") != user_id:
+                logger.warning(f"Work record not found for user {user_id}: {record_id}")
+                return False
+
+            doc_ref.delete()
             logger.info(f"✓ Work record deleted: {record_id}")
             return True
         except Exception as e:

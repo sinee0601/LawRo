@@ -6,6 +6,7 @@ Replacement for AWS S3 - stores files locally on the server
 import json
 import logging
 import os
+import re
 import shutil
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -70,7 +71,9 @@ class LocalStorage:
             if custom_filename:
                 filename = custom_filename
             else:
-                ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "jpg"
+                # 확장자는 사용자가 보낸 값이라 경로 문자가 섞이지 않도록 영숫자만 남긴다
+                ext = file.filename.rsplit(".", 1)[-1] if file.filename and "." in file.filename else ""
+                ext = re.sub(r"[^A-Za-z0-9]", "", ext)[:10] or "jpg"
                 filename = f"contract_{uuid4().hex[:8]}.{ext}"
 
             # Create directory structure

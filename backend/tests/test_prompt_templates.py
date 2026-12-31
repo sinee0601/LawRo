@@ -105,7 +105,7 @@ def test_weight_table_total(analysis_text):
 
 
 def test_minimum_wage_reference_years(analysis_text):
-    for year, wage in (("2023", "9620"), ("2024", "9860"), ("2025", "10030")):
+    for year, wage in (("2023", "9620"), ("2024", "9860"), ("2025", "10030"), ("2026", "10320"), ("2027", "10700")):
         assert year in analysis_text
         assert wage in analysis_text
 
@@ -122,3 +122,19 @@ def test_analysis_output_sections(analysis_text):
 
 def test_analysis_template_has_language_placeholder(analysis_text):
     assert "{{language_instruction}}" in analysis_text
+
+
+def test_analysis_template_does_not_fix_output_language(analysis_text):
+    """출력 언어는 language_instruction 으로만 정한다. 특정 언어를 적어 두면 지시가 충돌한다."""
+    for language in ("베트남어", "영어", "중국어", "태국어", "일본어"):
+        assert language not in analysis_text
+
+
+def test_analysis_template_has_no_unfilled_blanks(analysis_text):
+    """코드가 채우는 자리표시자만 남아 있어야 한다."""
+    assert "%%" not in analysis_text
+    assert set(re.findall(r"{{(\w+)}}", analysis_text)) == {"today", "language_instruction", "context"}
+
+
+def test_minimum_wage_violation_cites_minimum_wage_act(analysis_text):
+    assert "최저임금법 제6조" in analysis_text

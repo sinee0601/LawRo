@@ -6,6 +6,7 @@ Compatible with existing frontend endpoints
 
 import logging
 import time
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -40,6 +41,15 @@ def get_chat_service() -> ChatService:
     return _chat_service
 
 
+def ensure_session_access(chat_service: ChatService, session_id: Optional[str], user_id: str):
+    """남의 세션이면 존재 여부도 알리지 않도록 404 로 답한다."""
+    if session_id and chat_service.is_owned_by_other(session_id, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="채팅 세션을 찾을 수 없습니다."
+        )
+
+
 @router.post("/send", response_model=ChatResponse)
 async def send_chat_message(
     request: ChatRequest,
@@ -52,7 +62,7 @@ async def send_chat_message(
     """
     start_time = time.time()
     session_short_id = (request.session_id or "new")[:8]
-    user_id = current_user["uid"] if current_user else None
+    user_id = current_user["uid"]
 
     logger.info(f"Chat request [session: {session_short_id}] [user: {user_id}] | message: {request.message[:50]}...")
 
@@ -65,6 +75,8 @@ async def send_chat_message(
 
         if len(request.message) > 5000:
             raise ValueError("Message is too long (max 5000 characters)")
+
+        ensure_session_access(chat_service, request.session_id, user_id)
 
         # Process message
         response_message, chat_history, session_id = await chat_service.process_message(
@@ -103,6 +115,9 @@ async def send_chat_message(
             session_id=request.session_id
         )
 
+    except HTTPException:
+        raise
+
     except Exception as e:
         processing_time = time.time() - start_time
         logger.error(f"Chat processing error [session: {session_short_id}]: {e}", exc_info=True)
@@ -127,7 +142,7 @@ async def get_chat_history(
     Compatible with: GET /chat/history/{session_id}
     """
     session_short_id = session_id[:8] if len(session_id) >= 8 else session_id
-    user_id = current_user["uid"] if current_user else None
+    user_id = current_user["uid"]
 
     logger.info(f"History request [session: {session_short_id}] [user: {user_id}]")
 
@@ -137,6 +152,8 @@ async def get_chat_history(
         # Input validation
         if not session_id or len(session_id) < 8:
             raise ValueError("Invalid session ID")
+
+        ensure_session_access(chat_service, session_id, user_id)
 
         history = await chat_service.get_chat_history(session_id)
 
@@ -153,6 +170,9 @@ async def get_chat_history(
         logger.warning(f"History request validation error [session: {session_short_id}]: {ve}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
 
+    except HTTPException:
+        raise
+
     except Exception as e:
         logger.error(f"History retrieval error [session: {session_short_id}]: {e}", exc_info=True)
         raise HTTPException(
@@ -168,7 +188,7 @@ async def create_new_chat_session(current_user: dict = Depends(get_current_user)
 
     Compatible with: POST /chat/new-session
     """
-    user_id = current_user["uid"] if current_user else None
+    user_id = current_user["uid"]
     logger.info(f"New session request [user: {user_id}]")
 
     try:
@@ -226,7 +246,7 @@ async def delete_chat_session(
     Deletes a chat session entirely.
     """
     session_short_id = session_id[:8] if len(session_id) >= 8 else session_id
-    user_id = current_user["uid"] if current_user else None
+    user_id = current_user["uid"]
 
     logger.info(f"Delete session request [session: {session_short_id}] [user: {user_id}]")
 
@@ -235,6 +255,8 @@ async def delete_chat_session(
 
         if not session_id or len(session_id) < 8:
             raise ValueError("Invalid session ID")
+
+        ensure_session_access(chat_service, session_id, user_id)
 
         success = await chat_service.delete_session(session_id)
 
@@ -252,6 +274,9 @@ async def delete_chat_session(
     except ValueError as ve:
         logger.warning(f"Delete session validation error [session: {session_short_id}]: {ve}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+
+    except HTTPException:
+        raise
 
     except Exception as e:
         logger.error(f"Delete session error [session: {session_short_id}]: {e}", exc_info=True)
@@ -329,7 +354,7 @@ async def batch_process_messages(
     """
     start_time = time.time()
     session_short_id = request.session_id[:8]
-    user_id = current_user["uid"] if current_user else None
+    user_id = current_user["uid"]
 
     logger.info(
         f"Batch request [session: {session_short_id}] [user: {user_id}] | "
@@ -345,6 +370,8 @@ async def batch_process_messages(
 
         if len(request.messages) > 10:
             raise ValueError("Too many messages (max 10 per batch)")
+
+        ensure_session_access(chat_service, request.session_id, user_id)
 
         # Prepare batch requests
         batch_requests = [
@@ -403,6 +430,9 @@ async def batch_process_messages(
             processing_time=processing_time,
             session_id=request.session_id
         )
+
+    except HTTPException:
+        raise
 
     except Exception as e:
         processing_time = time.time() - start_time

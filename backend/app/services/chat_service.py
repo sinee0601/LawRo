@@ -629,6 +629,18 @@ class ChatService:
         tasks = [process_with_semaphore(req) for req in batch_requests]
         return await asyncio.gather(*tasks, return_exceptions=True)
 
+    def is_owned_by_other(self, session_id: str, user_id: str) -> bool:
+        """
+        이미 있는 세션인데 주인이 user_id 가 아니면 True. 없는 세션은 False.
+
+        주인이 기록되지 않은 세션(계약서 분석이 내부적으로 만든 것)도 남의 것으로 본다.
+        """
+        with self._session_lock:
+            session_data = self._sessions.get(session_id)
+        if session_data is None:
+            session_data = self._load_session_from_firestore(session_id)
+        return session_data is not None and session_data.user_id != user_id
+
     async def get_chat_history(self, session_id: str) -> List[ChatMessage]:
         """Get chat history"""
         with self._session_lock:

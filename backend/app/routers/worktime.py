@@ -8,7 +8,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..dependencies import get_current_user_optional
+from ..dependencies import get_current_user
 from ..models.worktime import (
     LocationStatusRequest,
     LocationStatusResponse,
@@ -37,7 +37,7 @@ def get_worktime_service() -> WorkTimeService:
 @router.post("/workplace", response_model=dict)
 async def save_workplace(
     request: SaveWorkplaceRequest,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Save or update user's workplace location
@@ -45,7 +45,7 @@ async def save_workplace(
     The workplace location is used to verify work sessions
     """
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         success = service.save_workplace(
@@ -71,6 +71,8 @@ async def save_workplace(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="근무지 저장에 실패했습니다"
             )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to save workplace: {e}")
         raise HTTPException(
@@ -81,11 +83,11 @@ async def save_workplace(
 
 @router.get("/workplace", response_model=dict)
 async def get_workplace(
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """Get user's workplace location"""
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         workplace = service.get_workplace(user_id)
@@ -105,6 +107,8 @@ async def get_workplace(
                 "message": "등록된 근무지가 없습니다",
                 "workplace": None
             }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to get workplace: {e}")
         raise HTTPException(
@@ -115,11 +119,11 @@ async def get_workplace(
 
 @router.delete("/workplace")
 async def delete_workplace(
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """Delete user's workplace location"""
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         success = service.delete_workplace(user_id)
@@ -131,6 +135,8 @@ async def delete_workplace(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="삭제할 근무지가 없습니다"
             )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to delete workplace: {e}")
         raise HTTPException(
@@ -144,7 +150,7 @@ async def delete_workplace(
 @router.post("/location-status", response_model=LocationStatusResponse)
 async def check_location_status(
     request: LocationStatusRequest,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Check if current location is within workplace radius
@@ -152,7 +158,7 @@ async def check_location_status(
     This endpoint determines if the user can start/continue work tracking
     """
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         status_data = service.check_location_status(
@@ -162,6 +168,8 @@ async def check_location_status(
         )
 
         return LocationStatusResponse(**status_data)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to check location status: {e}")
         raise HTTPException(
@@ -175,11 +183,11 @@ async def check_location_status(
 @router.post("/records", response_model=dict)
 async def save_work_record(
     request: SaveWorkRecordRequest,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """Save a work record"""
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         success = service.save_work_record(
@@ -207,6 +215,8 @@ async def save_work_record(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="근무 기록 저장에 실패했습니다"
             )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to save work record: {e}")
         raise HTTPException(
@@ -219,7 +229,7 @@ async def save_work_record(
 async def get_work_records(
     date: Optional[str] = None,
     limit: int = 100,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Get user's work records
@@ -227,7 +237,7 @@ async def get_work_records(
     Optional date filter: YYYY-MM-DD format
     """
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         records = service.get_work_records(user_id, limit=limit, date=date)
@@ -243,6 +253,8 @@ async def get_work_records(
             "total_hours": round(total_hours, 2),
             "total_seconds": total_seconds
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to get work records: {e}")
         raise HTTPException(
@@ -254,11 +266,11 @@ async def get_work_records(
 @router.delete("/records/{record_id}")
 async def delete_work_record(
     record_id: str,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """Delete a work record"""
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         success = service.delete_work_record(record_id, user_id)
@@ -270,6 +282,8 @@ async def delete_work_record(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="삭제할 근무 기록이 없습니다"
             )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to delete work record: {e}")
         raise HTTPException(
@@ -282,7 +296,7 @@ async def delete_work_record(
 async def get_work_summary(
     start_date: str,
     end_date: str,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Get work summary for a date range
@@ -290,7 +304,7 @@ async def get_work_summary(
     Date format: YYYY-MM-DD
     """
     try:
-        user_id = current_user.get("uid") if current_user else "default_user"
+        user_id = current_user["uid"]
 
         service = get_worktime_service()
         summary = service.get_work_summary(user_id, start_date, end_date)
@@ -299,6 +313,8 @@ async def get_work_summary(
             "message": "근무 요약 조회 성공",
             "summary": summary
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to get work summary: {e}")
         raise HTTPException(
