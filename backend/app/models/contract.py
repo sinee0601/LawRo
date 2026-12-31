@@ -4,6 +4,7 @@ Request and response models for contract analysis endpoints
 """
 
 from typing import Any, Dict, List, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -33,8 +34,8 @@ class AnalyzeResponse(BaseModel):
 
 class AnalyzeWithChatbotRequest(BaseModel):
     """Contract analysis with chatbot request"""
-    user_id: str = Field(..., description="User ID")
-    contract_id: str = Field(..., description="Contract ID")
+    # 저장 경로에 쓰이므로 업로드 때 발급한 UUID 형식만 받는다. 사용자는 토큰으로 판별한다
+    contract_id: UUID = Field(..., description="Contract ID")
     use_chatbot: bool = Field(default=True, description="Use chatbot analysis")
     user_language: Optional[str] = Field(None, description="User language")
     use_saved_data: bool = Field(default=True, description="Use saved analysis data")

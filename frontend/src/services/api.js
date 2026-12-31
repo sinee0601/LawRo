@@ -50,6 +50,80 @@ const performanceMetrics = {
   },
 };
 
+// 로그인 정보만 지웁니다. 언어·테마는 이 기기의 설정이라 유지합니다.
+function clearSession() {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+  localStorage.removeItem('user');
+  localStorage.removeItem('userId');
+}
+
+// 진행 중인 토큰 갱신. 여러 요청이 동시에 401 을 받아도 갱신은 한 번만 합니다.
+let refreshing = null;
+
+/** 새 access_token 을 받아 저장합니다. 다시 로그인해야 하면 false, 일시 장애면 예외를 던집니다. */
+function refreshAccessToken() {
+  refreshing ??= (async () => {
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) return false;
+    try {
+      // 인터셉터를 거치지 않도록 기본 axios 를 씁니다.
+      const { data } = await axios.post(
+        `${API_BASE_URL}/auth/refresh`,
+        { refresh_token: refreshToken },
+        { timeout: 15000 }
+      );
+      // 기다리는 사이 로그아웃했거나 다른 계정으로 바뀌었다면 덮어쓰지 않습니다.
+      if (localStorage.getItem('refresh_token') !== refreshToken) return !!localStorage.getItem('access_token');
+      localStorage.setItem('access_token', data.id_token);
+      localStorage.setItem('refresh_token', data.refresh_token);
+      return true;
+    } catch (error) {
+      if (error.response?.status === 401) return false;
+      throw error;
+    }
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+// 401 처리: 토큰을 갱신해 같은 요청을 한 번 더 보내고, 갱신할 수 없을 때만 로그인 화면으로 보냅니다.
+async function handleUnauthorized(error) {
+  const { config } = error;
+  const sentToken = config?.headers?.Authorization;
+
+  // 토큰 없이 보낸 요청(비로그인 둘러보기)이나 로그인 실패는 화면을 옮기지 않고 에러만 넘깁니다.
+  // 갱신한 토큰으로도 401 이면 로그인 문제가 아니라 그 기능의 오류입니다 (예: 현재 비밀번호 틀림).
+  if (!sentToken || config.url === '/auth/login' || config.retriedAfterRefresh) {
+    return Promise.reject(error);
+  }
+
+  const currentToken = localStorage.getItem('access_token');
+  // 요청을 보낸 뒤 로그아웃했다면 그대로 끝냅니다.
+  if (!currentToken) return Promise.reject(error);
+
+  // 다른 요청이나 탭이 이미 갱신했다면 저장된 새 토큰을 그대로 씁니다.
+  let renewed = sentToken !== `Bearer ${currentToken}`;
+  if (!renewed) {
+    try {
+      renewed = await refreshAccessToken();
+    } catch {
+      // 일시 장애: 로그인은 유지하고 이번 요청만 실패로 둡니다.
+      return Promise.reject(error);
+    }
+  }
+  if (renewed) return api({ ...config, retriedAfterRefresh: true });
+
+  clearSession();
+  // 로그인했던 사용자가 로그인 후 보던 화면으로 돌아오게 합니다.
+  const { pathname, search } = window.location;
+  if (pathname !== '/login') {
+    window.location.href = loginPath(`${pathname}${search}`);
+  }
+  return Promise.reject(error);
+}
+
 // 요청 인터셉터: JWT 토큰 자동 추가 & 성능 추적
 api.interceptors.request.use(
   (config) => {
@@ -82,17 +156,7 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      // 로그인했던 사용자의 토큰이 만료된 경우에만 로그인 화면으로 보내고, 로그인 후 보던 화면으로 돌아옵니다.
-      // 토큰 없이 보낸 요청(비로그인 둘러보기, 로그인 비밀번호 오류 등)은 화면을 옮기지 않고 에러만 넘깁니다.
-      const hadToken = !!localStorage.getItem('access_token');
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('userId');
-      // 언어·테마는 이 기기의 설정이라 로그아웃해도 유지합니다.
-      const { pathname, search } = window.location;
-      if (hadToken && pathname !== '/login') {
-        window.location.href = loginPath(`${pathname}${search}`);
-      }
+      return handleUnauthorized(error);
     }
     return Promise.reject(error);
   }
@@ -124,6 +188,9 @@ export const authAPI = {
     const response = await api.post('/auth/signup', userData);
     if (response.data.id_token) {
       localStorage.setItem('access_token', response.data.id_token);
+      if (response.data.refresh_token) {
+        localStorage.setItem('refresh_token', response.data.refresh_token);
+      }
       localStorage.setItem('user', JSON.stringify(response.data.user));
       // user_id를 별도로 저장 (계약서 분석용)
       if (response.data.user?.uid) {
@@ -142,6 +209,9 @@ export const authAPI = {
     const response = await api.post('/auth/login', credentials);
     if (response.data.id_token) {
       localStorage.setItem('access_token', response.data.id_token);
+      if (response.data.refresh_token) {
+        localStorage.setItem('refresh_token', response.data.refresh_token);
+      }
       localStorage.setItem('user', JSON.stringify(response.data.user));
       // user_id를 별도로 저장 (계약서 분석용)
       if (response.data.user?.uid) {
@@ -157,9 +227,7 @@ export const authAPI = {
 
   // 로그아웃
   logout: () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userId');
+    clearSession();
   },
 
   // 프로필 조회
@@ -232,9 +300,8 @@ export const chatAPI = {
 // 계약서 분석 API
 export const contractAPI = {
   // 계약서 업로드
-  uploadContract: async (file, onProgress, userId, language = 'korean') => {
+  uploadContract: async (file, onProgress, language = 'korean') => {
     const formData = new FormData();
-    formData.append('user_id', userId);
     formData.append('language', language);
     formData.append('files', file);
 
@@ -261,9 +328,8 @@ export const contractAPI = {
   },
 
   // 계약서 완전 분석 (챗봇 통합)
-  analyzeWithChatbot: async (contractId, userId, language = 'korean') => {
+  analyzeWithChatbot: async (contractId, language = 'korean') => {
     const response = await api.post('/contract/api/analyze-with-chatbot', {
-      user_id: userId,
       contract_id: contractId,
       use_chatbot: true,
       user_language: language,
@@ -435,6 +501,12 @@ export const settingsAPI = {
       current_password: currentPassword,
       new_password: newPassword,
     });
+    // 비밀번호가 바뀌면 Firebase 가 기존 갱신 토큰을 무효로 만듭니다. 새 비밀번호로 토큰을 다시 받아 로그인을 유지합니다.
+    try {
+      await authAPI.login({ email, password: newPassword });
+    } catch (error) {
+      console.error('Failed to renew session after password change:', error);
+    }
     return response.data;
   },
 

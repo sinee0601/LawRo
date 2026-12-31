@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     FIREBASE_CREDENTIALS_PATH: str = "firebase-credentials.json"
     FIREBASE_PROJECT_ID: Optional[str] = None
     FIREBASE_API_KEY: Optional[str] = None
+    ADMIN_UIDS: str = ""  # 관리자 Firebase uid (쉼표로 구분). 비우면 관리자 API 는 모두 거부
 
     # JWT Configuration (for custom tokens if needed)
     JWT_SECRET_KEY: str = "your-secret-key-change-this"

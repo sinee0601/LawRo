@@ -36,8 +36,6 @@ export default function ContractPage() {
     if (isWorking) progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [isWorking]);
 
-  // 사용자 정보 가져오기
-  const userId = localStorage.getItem('userId') || 'default_user';
   // 분석 결과도 지금 앱 언어로 받습니다 (서버는 'korean' 같은 코드를 씁니다).
   const userLanguage = toServerCode(language);
 
@@ -101,7 +99,6 @@ export default function ContractPage() {
       const uploadData = await contractAPI.uploadContract(
         file,
         (percent) => setUploadProgress(Number.isFinite(percent) ? percent : 0),
-        userId,
         userLanguage
       );
       const contractId = uploadData.contract_id;
@@ -112,7 +109,6 @@ export default function ContractPage() {
       // 2. 계약서 분석 (챗봇 통합)
       const analysisData = await contractAPI.analyzeWithChatbot(
         contractId,
-        userId,
         userLanguage
       );
 

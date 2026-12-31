@@ -24,6 +24,11 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class RefreshTokenRequest(BaseModel):
+    """ID token refresh request"""
+    refresh_token: str = Field(..., min_length=1)
+
+
 class SocialAuthRequest(BaseModel):
     """Social authentication request"""
     id_token: str  # Firebase ID token from client-side auth

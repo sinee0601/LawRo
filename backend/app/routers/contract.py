@@ -9,7 +9,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
-from ..dependencies import get_current_user_optional
+from ..dependencies import get_current_user
 from ..models.contract import (
     AnalyzeWithChatbotRequest,
     AnalyzeWithChatbotResponse,
@@ -40,16 +40,17 @@ def get_contract_service() -> ContractService:
 
 @router.post("/api/upload", response_model=UploadResponse)
 def upload_contract(
-    user_id: str = Form(...),
     language: str = Form("korean"),
     files: List[UploadFile] = File(...),
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Upload contract files
 
     Compatible with: POST /contract/api/upload
     """
+    # 요청에 실려 온 user_id 는 믿지 않고 토큰의 uid 만 쓴다
+    user_id = current_user["uid"]
     logger.info(f"Upload request from user {user_id}, {len(files)} files, language: {language}")
 
     try:
@@ -75,6 +76,8 @@ def upload_contract(
             s3_urls=s3_urls
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Upload failed: {e}", exc_info=True)
         raise HTTPException(
@@ -86,7 +89,7 @@ def upload_contract(
 @router.post("/api/analyze-with-chatbot", response_model=AnalyzeWithChatbotResponse)
 async def analyze_with_chatbot(
     request: AnalyzeWithChatbotRequest,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Analyze contract with OCR, GPT parsing, and chatbot analysis
@@ -94,8 +97,9 @@ async def analyze_with_chatbot(
     This is the main workflow for contract analysis
     Compatible with: POST /contract/api/analyze-with-chatbot
     """
+    user_id = current_user["uid"]
     logger.info(
-        f"Analyze request: user={request.user_id}, contract={request.contract_id}, "
+        f"Analyze request: user={user_id}, contract={request.contract_id}, "
         f"chatbot={request.use_chatbot}"
     )
 
@@ -104,8 +108,8 @@ async def analyze_with_chatbot(
 
         # Analyze contract
         result = await contract_service.analyze_contract_with_chatbot(
-            user_id=request.user_id,
-            contract_id=request.contract_id,
+            user_id=user_id,
+            contract_id=str(request.contract_id),
             use_chatbot=request.use_chatbot,
             user_language=request.user_language,
             use_saved_data=request.use_saved_data
@@ -123,6 +127,8 @@ async def analyze_with_chatbot(
             processing_info=result.get("processing_info")
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Analysis failed: {e}", exc_info=True)
         raise HTTPException(
@@ -164,13 +170,19 @@ async def get_chatbot_status():
 @router.get("/api/analysis-history/{user_id}")
 def get_analysis_history(
     user_id: str,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Get analysis history for a user
 
     Returns list of all contract analyses saved in Firestore
     """
+    if user_id != current_user["uid"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="본인의 분석 내역만 볼 수 있습니다."
+        )
+
     logger.info(f"Fetching analysis history for user {user_id}")
 
     try:
@@ -216,7 +228,7 @@ def get_analysis_history(
 @router.delete("/api/analysis/{analysis_id}")
 def delete_analysis(
     analysis_id: str,
-    current_user: dict = Depends(get_current_user_optional)
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Delete a specific analysis from Firestore
@@ -227,8 +239,16 @@ def delete_analysis(
         from ..database import Collections, get_firebase
         firebase = get_firebase()
 
-        # Delete document
-        firebase.db.collection(Collections.CONTRACT_ANALYSIS).document(analysis_id).delete()
+        # 남의 내역이면 존재 여부도 알리지 않도록 똑같이 404 로 답한다
+        doc_ref = firebase.db.collection(Collections.CONTRACT_ANALYSIS).document(analysis_id)
+        doc = doc_ref.get()
+        if not doc.exists or doc.to_dict().get("user_id") != current_user["uid"]:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="분석 내역을 찾을 수 없습니다."
+            )
+
+        doc_ref.delete()
 
         logger.info(f"Analysis deleted: {analysis_id}")
 
@@ -237,6 +257,8 @@ def delete_analysis(
             "analysis_id": analysis_id
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to delete analysis: {e}", exc_info=True)
         raise HTTPException(

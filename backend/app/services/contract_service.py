@@ -8,7 +8,7 @@ import logging
 import os
 import shutil
 import tempfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
@@ -19,6 +19,9 @@ from ..database import Collections, get_firebase
 from ..utils.local_storage import get_local_storage
 
 logger = logging.getLogger(__name__)
+
+# 서버 시간대와 무관하게 한국 날짜로 최저임금 연도를 판단한다
+KST = timezone(timedelta(hours=9))
 
 
 class ContractService:
@@ -457,6 +460,9 @@ class ContractService:
             custom_prompt = template_prompt.replace(
                 "{{language_instruction}}",
                 language_instruction
+            ).replace(
+                "{{today}}",
+                datetime.now(KST).strftime("%Y-%m-%d")
             ).replace(
                 "{{context}}",
                 f"계약서 분석 데이터:\n{contract_text}\n\n"

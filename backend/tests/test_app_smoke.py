@@ -16,7 +16,7 @@ fastapi_app = pytest.importorskip("app.main", reason="런타임 의존성 미설
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
 EXPECTED_ROUTER_OPERATIONS = {
-    "/auth": 11,
+    "/auth": 12,
     "/chat": 8,
     "/contract": 6,
     "/worktime": 9,
@@ -59,8 +59,8 @@ def test_all_routers_are_mounted(operations):
 
 
 def test_total_operation_count(operations):
-    # 라우터 39개 + 앱 레벨 3개(/ , /health, /stats)
-    assert len(operations) == 42
+    # 라우터 40개 + 앱 레벨 3개(/ , /health, /stats)
+    assert len(operations) == 43
 
 
 def test_service_routers_expose_health_endpoints(schema):
